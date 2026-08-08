@@ -14,7 +14,7 @@ namespace PlayerEncumbranceBar.Utils;
 public static class GameUtils
 {
     // reflection
-    private static Type _profileInterface = typeof(ISession).GetInterfaces().First(i =>
+    private static Type _profileInterface = typeof(IEftSession).GetInterfaces().First(i =>
         {
             var properties = i.GetProperties();
             return properties.Length == 2 &&
@@ -32,11 +32,11 @@ public static class GameUtils
     private static PropertyInfo _floatWrapperValueProperty = AccessTools.Property(_inventoryTotalWeightField.FieldType, "Value");
     private static FieldInfo _boolWrapperValueField = AccessTools.Field(_skillManagerStrengthBuffEliteField.FieldType, "Value");
 
-    private static FieldInfo _backendConfigSettingsStaminaField = AccessTools.Field(typeof(BackendConfigSettingsClass), "Stamina");
+    private static FieldInfo _backendConfigSettingsStaminaField = AccessTools.Field(typeof(GlobalConfiguration), "Stamina");
     private static FieldInfo _staminaWalkOverweightLimitsField = AccessTools.Field(_backendConfigSettingsStaminaField.FieldType, "WalkOverweightLimits");
     private static FieldInfo _staminaBaseOverweightLimitsField = AccessTools.Field(_backendConfigSettingsStaminaField.FieldType, "BaseOverweightLimits");
 
-    public static ISession Session => ClientAppUtils.GetMainApp().GetClientBackEndSession();
+    public static IEftSession Session => ClientAppUtils.GetMainApp().GetClientBackEndSession();
     public static Profile PlayerProfile => _sessionProfileProperty.GetValue(Session) as Profile;
     public static Profile ScavProfile => _sessionProfileOfPetProperty.GetValue(Session) as Profile;
     public static Inventory Inventory => PlayerProfile.Inventory;
@@ -74,7 +74,7 @@ public static class GameUtils
 
     public static Vector2 GetBaseOverweightLimits()
     {
-        var backendSettings = Singleton<BackendConfigSettingsClass>.Instance;
+        var backendSettings = Singleton<GlobalConfiguration>.Instance;
         var stamina = _backendConfigSettingsStaminaField.GetValue(backendSettings);
 
         return (Vector2)_staminaBaseOverweightLimitsField.GetValue(stamina);
@@ -82,7 +82,7 @@ public static class GameUtils
 
     public static Vector2 GetWalkOverweightLimits()
     {
-        var backendSettings = Singleton<BackendConfigSettingsClass>.Instance;
+        var backendSettings = Singleton<GlobalConfiguration>.Instance;
         var stamina = _backendConfigSettingsStaminaField.GetValue(backendSettings);
 
         return (Vector2)_staminaWalkOverweightLimitsField.GetValue(stamina);

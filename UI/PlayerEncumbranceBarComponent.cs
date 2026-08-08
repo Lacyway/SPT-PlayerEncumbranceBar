@@ -1,9 +1,7 @@
 using System;
 using System.IO;
 using System.Reflection;
-using Comfort.Common;
 using DG.Tweening;
-using Diz.Binding;
 using EFT.HealthSystem;
 using EFT.UI;
 using EFT.UI.Health;
@@ -119,8 +117,8 @@ public class PlayerEncumbranceBarComponent : UIElement
 
         // for health effects
         _healthController.EffectStartedEvent += OnHealthEffect;
-			_healthController.EffectResidualEvent += OnHealthEffect;
-			_healthController.EffectRemovedEvent += OnHealthEffect;
+        _healthController.EffectResidualEvent += OnHealthEffect;
+        _healthController.EffectRemovedEvent += OnHealthEffect;
         UI.AddDisposable(new Action(() => _healthController.EffectStartedEvent -= OnHealthEffect));
         UI.AddDisposable(new Action(() => _healthController.EffectResidualEvent -= OnHealthEffect));
         UI.AddDisposable(new Action(() => _healthController.EffectRemovedEvent -= OnHealthEffect));
@@ -134,7 +132,7 @@ public class PlayerEncumbranceBarComponent : UIElement
 
     private void MoveRelativeToBar(Component component, float relPos)
     {
-        var x = Mathf.Lerp(-_barSize.x/2, _barSize.x / 2, relPos);
+        var x = Mathf.Lerp(-_barSize.x / 2, _barSize.x / 2, relPos);
         var y = component.GetRectTransform().anchoredPosition.y;
         component.GetRectTransform().anchoredPosition = new Vector2(x, y);
     }
@@ -168,7 +166,7 @@ public class PlayerEncumbranceBarComponent : UIElement
         UpdateWeightLimits();
     }
 
-    private void OnHealthEffect(IEffect _)
+    private void OnHealthEffect(IHealthEffect _)
     {
         UpdateWeightLimits();
     }
@@ -178,8 +176,8 @@ public class PlayerEncumbranceBarComponent : UIElement
         var relativeModifier = GameUtils.Skills.CarryingWeightRelativeModifier * _healthController.CarryingWeightRelativeModifier;
         var absoluteModifier = _healthController.CarryingWeightAbsoluteModifier * Vector2.one;
 
-        _baseOverweightLimits = GameUtils.GetBaseOverweightLimits() * relativeModifier + absoluteModifier;
-        _walkOverweightLimits = GameUtils.GetWalkOverweightLimits() * relativeModifier + absoluteModifier;
+        _baseOverweightLimits = (GameUtils.GetBaseOverweightLimits() * relativeModifier) + absoluteModifier;
+        _walkOverweightLimits = (GameUtils.GetWalkOverweightLimits() * relativeModifier) + absoluteModifier;
 
         // update tick mark positions
         MoveRelativeToBar(_overweightTickMark, _baseOverweightLimits.x / _baseOverweightLimits.y);

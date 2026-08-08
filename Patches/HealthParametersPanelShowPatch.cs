@@ -15,11 +15,11 @@ internal class HealthParametersShowPatch : ModulePatch
     }
 
     [PatchPostfix]
-    public static void PatchPostfix(HealthParametersPanel __instance, HealthParameterPanel ____weight, IHealthController ___ihealthController_0)
+    public static void PatchPostfix(HealthParametersPanel __instance, HealthParameterPanel ____weight, IHealthController ____health)
     {
-        if (___ihealthController_0 is GClass3010 or HealthControllerClass)
+        if (____health is PlayerHealthController or OfflineHealthController)
         {
-            Plugin.Instance.OnHealthParametersPanelShow(__instance, ____weight, ___ihealthController_0); 
+            Plugin.Instance.OnHealthParametersPanelShow(__instance, ____weight, ____health);
         }
     }
 }
