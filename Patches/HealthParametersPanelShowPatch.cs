@@ -2,7 +2,7 @@
 using EFT.HealthSystem;
 using EFT.UI.Health;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace PlayerEncumbranceBar.Patches;
 
@@ -15,11 +15,11 @@ internal class HealthParametersShowPatch : ModulePatch
     }
 
     [PatchPostfix]
-    public static void PatchPostfix(HealthParametersPanel __instance, HealthParameterPanel ____weight, IHealthController ____health)
+    public static void PatchPostfix(HealthParametersPanel __instance)
     {
-        if (____health is PlayerHealthController or OfflineHealthController)
+        if (__instance._health is PlayerHealthController or OfflineHealthController)
         {
-            Plugin.Instance.OnHealthParametersPanelShow(__instance, ____weight, ____health);
+            Plugin.Instance.OnHealthParametersPanelShow(__instance);
         }
     }
 }

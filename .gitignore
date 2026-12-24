@@ -457,3 +457,6 @@ $RECYCLE.BIN/
 
 # auto generated files specific to this project
 Version.cs
+
+# Zip packed by the build
+/PlayerEncumbranceBar.zip
