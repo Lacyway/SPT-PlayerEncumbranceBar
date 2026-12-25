@@ -10,7 +10,6 @@ namespace PlayerEncumbranceBar;
 
 // the version number here is generated on build and may have a warning if not yet built
 [BepInPlugin("com.mpstark.PlayerEncumbranceBar", "PlayerEncumbranceBar", BuildInfo.Version)]
-[BepInDependency("com.sptushonka.core")]
 public class Plugin : BasePlugin
 {
     public static Plugin Instance;
