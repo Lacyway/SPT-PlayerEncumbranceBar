@@ -8,7 +8,9 @@ public static class UIUtils
 {
     public static Image CreateImage(string name, Transform parent, Vector2 imageSize, Texture2D texture)
     {
-        var imageGO = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
+        var imageGO = new GameObject(name);
+        imageGO.AddComponent<RectTransform>();
+        imageGO.AddComponent<CanvasRenderer>();
         imageGO.transform.SetParent(parent);
         imageGO.transform.localScale = Vector3.one;
         imageGO.GetRectTransform().sizeDelta = imageSize;

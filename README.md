@@ -10,11 +10,21 @@ Mod that shows a progress bar representing your characters encumberance in the i
 
 ## Installation
 
-[Releases are here](https://github.com/mpstark/SPT-PlayerEncumbranceBar/releases). Open zip file and drag `BepInEx` folder into root of your SPT install.
+[Releases are here](https://github.com/mpstark/SPT-PlayerEncumbranceBar/releases). Open zip file and drag `BepInEx` folder into root of your SPT install. This version needs SPT 5.0.
 
 ## Configuration
 
 - **Display Breakpoint Text**: If text for each tick mark breakpoint should be displayed
+
+## Building
+
+Needs the .NET 10 SDK. The game, BepInEx and SPT references come from NuGet.
+
+```
+dotnet build -c Release
+```
+
+Every build packs `PlayerEncumbranceBar.zip` next to the project file. Add `-p:DeployToGame=true -p:TarkovDir="<SPT folder with EscapeFromTarkov.exe>"` to also copy the mod into the SPT folder. Without `TarkovDir`, an `SPT 5` folder two levels up is used.
 
 ## License
 

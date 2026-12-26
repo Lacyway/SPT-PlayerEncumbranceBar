@@ -1,11 +1,11 @@
 using System;
 using System.IO;
-using System.Reflection;
 using DG.Tweening;
+using EFT;
 using EFT.HealthSystem;
+using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Health;
-using HarmonyLib;
 using PlayerEncumbranceBar.Config;
 using PlayerEncumbranceBar.Utils;
 using TMPro;
@@ -14,12 +14,10 @@ using UnityEngine.UI;
 
 namespace PlayerEncumbranceBar;
 
-public class PlayerEncumbranceBarComponent : UIElement
+public class PlayerEncumbranceBarComponent : MonoBehaviour
 {
     private static string _progressTexturePath = Path.Combine(Plugin.PluginFolder, "progressBarFill.png"); // 1x9
-    private static FieldInfo _healthParameterPanelCurrentValueField = AccessTools.Field(typeof(HealthParameterPanel), "_currentValue");
 
-    private static IHealthController _healthController;  // set by AttachToHealthParametersPanel
     private static GameObject _textTemplate;
     private static Color _unencumberedColor = new Color(0.6431f, 0.7725f, 0.6627f, 1f);
     private static Color _overweightColor = new Color(0.9176f, 0.7098f, 0.1961f, 1f);
@@ -33,6 +31,13 @@ public class PlayerEncumbranceBarComponent : UIElement
     private static Vector2 _textPosition = new Vector2(0, -11);
     private static float _tweenLength = 0.25f; // seconds
 
+    // unsubscribes from the game's events, same as the field of the game's own UIElements
+    private readonly UIParent UI = new UIParent();
+
+    private IHealthController _healthController;  // these are set by Show
+    private Inventory _inventory;
+    private SkillManager _skills;
+
     private Image _progressImage;
     private Image _backgroundImage;
     private Vector2 _baseOverweightLimits;
@@ -42,26 +47,27 @@ public class PlayerEncumbranceBarComponent : UIElement
     private TMP_Text _overweightText;
     private TMP_Text _walkingDrainsText;
 
-    public static PlayerEncumbranceBarComponent AttachToHealthParametersPanel(HealthParametersPanel healthParametersPanel,
-                                                                              HealthParameterPanel weightPanel,
-                                                                              IHealthController healthController)
+    public PlayerEncumbranceBarComponent(IntPtr pointer) : base(pointer)
+    {
+    }
+
+    public static PlayerEncumbranceBarComponent AttachToHealthParametersPanel(HealthParametersPanel healthParametersPanel)
     {
         // check if healthParametersPanel not yet setup all the way
-        if (!healthParametersPanel || !weightPanel)
+        if (!healthParametersPanel || !healthParametersPanel._weight)
         {
             return null;
         }
-
-        _healthController = healthController;
 
         // setup walking drains color, just do halfway between the two other colors
         _walkingDrainsColor = Color.Lerp(_overweightColor, _completelyOverweightColor, 0.5f);
 
         // get text template
-        _textTemplate = (_healthParameterPanelCurrentValueField.GetValue(weightPanel) as TMP_Text).gameObject;
+        _textTemplate = healthParametersPanel._weight._currentValue.gameObject;
 
         // setup container
-        var containerGO = new GameObject("PlayerEncumbranceBarContainer", typeof(RectTransform));
+        var containerGO = new GameObject("PlayerEncumbranceBarContainer");
+        containerGO.AddComponent<RectTransform>();
         containerGO.layer = healthParametersPanel.gameObject.layer;
         containerGO.transform.SetParent(healthParametersPanel.gameObject.transform);
         containerGO.transform.localScale = Vector3.one;
@@ -105,29 +111,42 @@ public class PlayerEncumbranceBarComponent : UIElement
         ShowHideText();
     }
 
-    internal void Show(IHealthController healthController)
+    private void OnDestroy()
     {
-        Dispose();
+        // the game's events and the tween would keep using the destroyed bar otherwise
+        UI.Dispose();
+        DOTween.Kill(_progressImage);
+    }
+
+    internal void Show(IHealthController healthController, Inventory inventory, SkillManager skills)
+    {
+        UI.Dispose();
 
         _healthController = healthController;
+        _inventory = inventory;
+        _skills = skills;
 
         // NOTE: BindEvent seems to call the method immediately
-        UI.BindEvent(GameUtils.Skills.Strength.OnLevelUp, OnStrengthLevelUp);
-        UI.BindEvent(GameUtils.Inventory.OnWeightUpdated, OnUpdateWeight);
+        UI.BindEvent(_skills.Strength.OnLevelUp, OnStrengthLevelUp);
+        UI.BindEvent(_inventory.OnWeightUpdated, OnUpdateWeight);
 
         // for health effects
         _healthController.EffectStartedEvent += OnHealthEffect;
         _healthController.EffectResidualEvent += OnHealthEffect;
         _healthController.EffectRemovedEvent += OnHealthEffect;
-        UI.AddDisposable(new Action(() => _healthController.EffectStartedEvent -= OnHealthEffect));
-        UI.AddDisposable(new Action(() => _healthController.EffectResidualEvent -= OnHealthEffect));
-        UI.AddDisposable(new Action(() => _healthController.EffectRemovedEvent -= OnHealthEffect));
+
+        // typed, because a lambda or a .NET Action ends up in the generic AddDisposable, which throws
+        Il2CppSystem.Action unsubscribe = new Action(() =>
+        {
+            _healthController.EffectStartedEvent -= OnHealthEffect;
+            _healthController.EffectResidualEvent -= OnHealthEffect;
+            _healthController.EffectRemovedEvent -= OnHealthEffect;
+        });
+        UI.AddDisposable(unsubscribe);
 
         // this might be redundant, with BindEvent calling immediately, but make sure
         // don't tween the initial
         UpdateWeightLimits(false);
-
-        ShowGameObject();
     }
 
     private void MoveRelativeToBar(Component component, float relPos)
@@ -173,7 +192,7 @@ public class PlayerEncumbranceBarComponent : UIElement
 
     private void UpdateWeightLimits(bool shouldTween = true)
     {
-        var relativeModifier = GameUtils.Skills.CarryingWeightRelativeModifier * _healthController.CarryingWeightRelativeModifier;
+        var relativeModifier = _skills.CarryingWeightRelativeModifier * _healthController.CarryingWeightRelativeModifier;
         var absoluteModifier = _healthController.CarryingWeightAbsoluteModifier * Vector2.one;
 
         _baseOverweightLimits = (GameUtils.GetBaseOverweightLimits() * relativeModifier) + absoluteModifier;
@@ -194,7 +213,7 @@ public class PlayerEncumbranceBarComponent : UIElement
 
     private void UpdateWeight(bool shouldTween = true)
     {
-        var weight = GameUtils.GetPlayerCurrentWeight();
+        var weight = GameUtils.GetCurrentWeight(_inventory, _skills);
         var overweightLimit = _baseOverweightLimits.x;
         var walkingDrainsWeightLimit = _walkOverweightLimits.x;
         var maxWeightLimit = _baseOverweightLimits.y;
